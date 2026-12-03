@@ -8,6 +8,7 @@ import {
   MessageSquareText,
   Package,
   ShoppingCart,
+  Store,
   Users,
 } from 'lucide-react'
 
@@ -26,6 +27,16 @@ export type NavItem = {
 export const navItems: NavItem[] = [
   { label: 'Dashboard', icon: LayoutDashboard, to: '/dashboard' },
   { label: 'Orders', icon: ShoppingCart, to: '/orders', badge: 'ordersToFulfil' },
+  {
+    label: 'Store',
+    icon: Store,
+    children: [
+      { label: 'New sale', to: '/store/new' },
+      { label: 'Sales', to: '/store/sales' },
+      { label: 'Stock', to: '/stock' },
+      { label: 'Reports', to: '/store/reports' },
+    ],
+  },
   {
     label: 'Catalog',
     icon: Package,

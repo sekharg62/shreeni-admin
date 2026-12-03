@@ -477,7 +477,14 @@ export interface AdminCustomer {
   /** Cancelled or returned (included in orderCount, not in totalSpent). */
   cancelledCount: number
   totalSpent: number
+  /** Completed sales at the shop counter. */
+  storeSaleCount: number
+  storeSpent: number
+  /** Latest purchase on either channel. */
   lastOrderAt: string | null
+  /** Signed up on the website (else added at the shop counter). */
+  hasWebsiteAccount: boolean
+  whatsappOptIn: boolean
 }
 
 export interface CustomerAddress {
@@ -502,4 +509,6 @@ export interface AdminCustomerDetail {
   addresses: CustomerAddress[]
   /** 5 latest orders (not counting ones awaiting payment). */
   orders: { id: string; orderNumber: string; status: OrderStatus; grandTotal: number; createdAt: string }[]
+  /** 5 latest shop-counter sales. */
+  storeSales: { id: string; invoiceNumber: string; status: 'COMPLETED' | 'CANCELLED'; grandTotal: number; createdAt: string }[]
 }

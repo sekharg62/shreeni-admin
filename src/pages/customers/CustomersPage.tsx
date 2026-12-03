@@ -5,6 +5,7 @@ import PageHeader from '../../components/layout/PageHeader'
 import ListToolbar from '../../components/layout/ListToolbar'
 import Table, { type Column } from '../../components/ui/Table'
 import Badge from '../../components/ui/Badge'
+import Tabs from '../../components/ui/Tabs'
 import Button from '../../components/ui/Button'
 import Pagination from '../../components/ui/Pagination'
 import EmptyState from '../../components/ui/EmptyState'
@@ -25,9 +26,10 @@ import { formatPhone, spacedOrderNumber } from '../orders/orderEvents'
 const SORT_OPTIONS = [
   { label: 'Newest customers', value: 'createdAt:desc' },
   { label: 'Oldest customers', value: 'createdAt:asc' },
-  { label: 'Highest spend', value: 'totalSpent:desc' },
+  { label: 'Highest website spend', value: 'totalSpent:desc' },
+  { label: 'Highest shop spend', value: 'storeSpent:desc' },
   { label: 'Most orders', value: 'orderCount:desc' },
-  { label: 'Recent order', value: 'lastOrderAt:desc' },
+  { label: 'Recent purchase', value: 'lastOrderAt:desc' },
 ]
 
 const fullName = (c: { firstName: string | null; lastName: string | null }) =>
@@ -91,7 +93,7 @@ function CustomerDetail({ customer }: { customer: AdminCustomer }) {
     )
   }
 
-  const { addresses, orders } = data
+  const { addresses, orders, storeSales } = data
   return (
     <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <section>
@@ -140,13 +142,39 @@ function CustomerDetail({ customer }: { customer: AdminCustomer }) {
             Showing the latest {orders.length} of {customer.orderCount} orders.
           </p>
         )}
+
+        <h3 className="mb-2 mt-5 text-xs font-semibold uppercase tracking-wide text-gray-500">Shop purchases</h3>
+        {storeSales.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-gray-300 bg-white p-4 text-sm text-gray-500">No shop purchases yet.</p>
+        ) : (
+          <ul className="divide-y divide-gray-100 rounded-lg border border-gray-200 bg-white">
+            {storeSales.map((s) => (
+              <li key={s.id}>
+                <Link to={`/store/sales/${s.id}`} className="flex items-center justify-between gap-3 px-3.5 py-2.5 transition-colors hover:bg-gray-50">
+                  <div className="min-w-0">
+                    <p className="font-mono text-sm font-semibold text-gray-900">{s.invoiceNumber}</p>
+                    <p className="text-xs text-gray-500" title={formatDateTime(s.createdAt)}>
+                      {timeAgo(s.createdAt)} · {formatPaise(s.grandTotal)}
+                    </p>
+                  </div>
+                  {s.status === 'CANCELLED' ? <Badge variant="danger">Cancelled</Badge> : <Badge variant="success">Paid</Badge>}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+        {customer.storeSaleCount > storeSales.length && (
+          <p className="mt-2 text-xs text-gray-500">
+            Showing the latest {storeSales.length} of {customer.storeSaleCount} shop purchases.
+          </p>
+        )}
       </section>
     </div>
   )
 }
 
 export default function CustomersPage() {
-  const list = useListParams({ sort: 'createdAt:desc' })
+  const list = useListParams({ sort: 'createdAt:desc', filters: { source: '' } })
   const customers = useApi(() => customerService.list(list.query), [list.queryKey])
   const [open, setOpen] = useState<Set<string>>(() => new Set())
 
@@ -185,9 +213,13 @@ export default function CustomersPage() {
         header: 'Customer',
         cell: (c) => (
           <div className="min-w-0">
-            <p className="text-sm font-medium text-gray-900">{fullName(c)}</p>
+            <p className="flex flex-wrap items-center gap-1.5 text-sm font-medium text-gray-900">
+              {fullName(c)}
+              {!c.hasWebsiteAccount && <Badge>Shop</Badge>}
+              {c.whatsappOptIn && <Badge variant="success">WhatsApp OK</Badge>}
+            </p>
             <p className="text-xs text-gray-500" title={formatDateTime(c.createdAt)}>
-              Joined {timeAgo(c.createdAt)}
+              {c.hasWebsiteAccount ? 'Joined' : 'Added at the shop'} {timeAgo(c.createdAt)}
             </p>
           </div>
         ),
@@ -218,7 +250,7 @@ export default function CustomersPage() {
         ),
       },
       {
-        header: 'Total spent',
+        header: 'Website spent',
         align: 'right',
         cell: (c) => (
           <span className={cn('text-sm font-semibold', c.totalSpent ? 'text-gray-900' : 'text-gray-400')}>
@@ -227,7 +259,21 @@ export default function CustomersPage() {
         ),
       },
       {
-        header: 'Last order',
+        header: 'Shop',
+        align: 'right',
+        cell: (c) => (
+          <div>
+            <p className={cn('text-sm font-semibold', c.storeSpent ? 'text-gray-900' : 'text-gray-400')}>{formatPaise(c.storeSpent)}</p>
+            {c.storeSaleCount > 0 && (
+              <p className="text-[11px] text-gray-500">
+                {c.storeSaleCount} visit{c.storeSaleCount === 1 ? '' : 's'}
+              </p>
+            )}
+          </div>
+        ),
+      },
+      {
+        header: 'Last purchase',
         cell: (c) =>
           c.lastOrderAt ? (
             <span className="text-sm text-gray-700" title={formatDateTime(c.lastOrderAt)}>
@@ -255,11 +301,23 @@ export default function CustomersPage() {
         title="Customers"
         description={
           total != null
-            ? `${total} registered customer${total === 1 ? '' : 's'}. Guest checkouts aren't linked to an account.`
-            : 'Everyone with a storefront account.'
+            ? `${total} customer${total === 1 ? '' : 's'}: website accounts and shop customers (matched by mobile number). Guest checkouts aren't linked.`
+            : 'Website accounts and shop customers.'
         }
         breadcrumbs={[{ label: 'Customers' }]}
       />
+
+      <div className="mb-4 overflow-x-auto">
+        <Tabs
+          tabs={[
+            { value: '', label: 'All' },
+            { value: 'website', label: 'Website accounts' },
+            { value: 'store', label: 'Shop only' },
+          ]}
+          value={list.filters.source}
+          onChange={(v) => list.setFilter('source', v)}
+        />
+      </div>
 
       <ListToolbar
         search={list.searchInput}

@@ -1,8 +1,9 @@
-import { useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 import { cn } from '../../lib/cn'
 
 type InputProps = InputHTMLAttributes<HTMLInputElement> & {
+  ref?: Ref<HTMLInputElement>
   label?: string
   error?: string
   hint?: string

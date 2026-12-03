@@ -101,7 +101,10 @@ export interface CreateProductVariantPayload {
   priceOverride?: number
   isActive?: boolean
 }
-export type ReplaceProductVariantPayload = CreateProductVariantPayload
+export type ReplaceProductVariantPayload = CreateProductVariantPayload & {
+  /** The stock the editor showed when opened: protects sales made while it was open. */
+  expectedStock?: number
+}
 export type UpdateProductVariantPayload = Partial<CreateProductVariantPayload>
 
 export interface CreateProductSpecificationPayload {
@@ -242,7 +245,9 @@ export interface OrderQuery extends PaginationQuery {
 }
 
 export interface CustomerQuery extends PaginationQuery {
-  sortBy?: 'createdAt' | 'orderCount' | 'totalSpent' | 'lastOrderAt'
+  sortBy?: 'createdAt' | 'orderCount' | 'totalSpent' | 'lastOrderAt' | 'storeSpent'
+  /** website = signed up online; store = added at the shop counter only */
+  source?: 'website' | 'store'
 }
 
 /** PATCH /admin/orders/:id/status */

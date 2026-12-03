@@ -109,6 +109,25 @@ export const ENDPOINTS = {
     /** POST { ids } → shipping labels PDF (A6, 4 per A4 page) */
     labels: '/admin/orders/labels',
   },
+  store: {
+    /** ?search= name or SKU (barcode = exact SKU) */
+    sellable: '/admin/store/sellable',
+    /** ?phone= */
+    customerLookup: '/admin/store/customers/lookup',
+    sales: '/admin/store/sales',
+    saleById: (id: string) => `/admin/store/sales/${id}`,
+    cancel: (id: string) => `/admin/store/sales/${id}/cancel`,
+    /** GET → invoice PDF */
+    invoice: (id: string) => `/admin/store/sales/${id}/invoice`,
+    /** ?from&to (YYYY-MM-DD) */
+    summary: '/admin/store/reports/summary',
+  },
+  stock: {
+    root: '/admin/stock',
+    movements: '/admin/stock/movements',
+    receive: '/admin/stock/receive',
+    adjust: '/admin/stock/adjust',
+  },
   customers: {
     root: '/admin/customers',
     /** saved addresses + latest orders */

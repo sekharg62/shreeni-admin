@@ -21,6 +21,11 @@ import SupportTicketPage from './pages/support/SupportTicketPage'
 import OrdersPage from './pages/orders/OrdersPage'
 import OrderDetailPage from './pages/orders/OrderDetailPage'
 import CustomersPage from './pages/customers/CustomersPage'
+import NewSalePage from './pages/store/NewSalePage'
+import StoreSalesPage from './pages/store/StoreSalesPage'
+import StoreSaleDetailPage from './pages/store/StoreSaleDetailPage'
+import StoreReportsPage from './pages/store/StoreReportsPage'
+import StockPage from './pages/stock/StockPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import AdminLayout from './components/layout/AdminLayout'
 
@@ -91,6 +96,12 @@ function App() {
           <Route path="/orders/:id" element={<OrderDetailRoute />} />
           <Route path="/customers" element={<CustomersPage />} />
 
+          <Route path="/store/new" element={<NewSalePage />} />
+          <Route path="/store/sales" element={<StoreSalesPage />} />
+          <Route path="/store/sales/:id" element={<StoreSaleDetailRoute />} />
+          <Route path="/store/reports" element={<StoreReportsPage />} />
+          <Route path="/stock" element={<StockPage />} />
+
           <Route path="*" element={<Placeholder />} />
         </Route>
       </Route>
@@ -127,3 +138,9 @@ function SupportTicketRoute() {
 }
 
 export default App
+
+/** Remount per sale so one sale's state never shows on the next. */
+function StoreSaleDetailRoute() {
+  const { id } = useParams()
+  return <StoreSaleDetailPage key={id} />
+}

@@ -62,7 +62,15 @@ export async function saveProductChanges(server: ProductDetail, input: ProductVa
       if (!row.id) continue
       const old = before.variants.find((o) => o.id === row.id)
       if (old && !same(variantPayload(row), variantPayload(old))) {
-        await run(() => productVariantService.replace(id, row.id!, variantPayload(row)))
+        // expectedStock: the stock this editor loaded. If a shop/website sale changed it meanwhile,
+        // the server keeps the live count (stock untouched here) or refuses (stock edited here).
+        const loaded = Number(old.stock)
+        await run(() =>
+          productVariantService.replace(id, row.id!, {
+            ...variantPayload(row),
+            ...(Number.isInteger(loaded) && { expectedStock: loaded }),
+          }),
+        )
       }
     }
     for (const row of v.variants) {
